@@ -138,6 +138,9 @@ ww_multi_scale <- function(
   autoexpand_grid = TRUE,
   progress = TRUE
 ) {
+  rlang::check_required(truth)
+  rlang::check_required(estimate)
+
   if (length(na_rm) != 1 || !is.logical(na_rm)) {
     rlang::abort("Only one logical value can be passed to `na_rm`.")
   }
@@ -446,8 +449,8 @@ ww_multi_scale.sf <- function(
   check_multi_scale_data(data)
   metrics <- handle_metrics(metrics)
 
-  truth_var <- tidyselect::eval_select(rlang::expr({{ truth }}), data)
-  estimate_var <- tidyselect::eval_select(rlang::expr({{ estimate }}), data)
+  truth_var <- ww_eval_select(rlang::enquo(truth), data, arg = "truth")
+  estimate_var <- ww_eval_select(rlang::enquo(estimate), data, arg = "estimate")
 
   if (!is.numeric(data[[truth_var]])) {
     rlang::abort("`truth` must be numeric.")
@@ -544,6 +547,15 @@ handle_grids <- function(data, grids, autoexpand_grid, data_crs, ...) {
       )
       grid_args["crs"] <- NULL
     }
+    if (length(grid_args) == 0) {
+      rlang::abort(
+        c(
+          "No grid specifications were provided.",
+          i = "Provide either `grids` or arguments to `sf::st_make_grid()` via `...`."
+        ),
+        call = rlang::caller_env()
+      )
+    }
     grid_arg_idx <- max(vapply(grid_args, length, integer(1)))
     grid_args <- stats::setNames(
       lapply(
@@ -583,6 +595,12 @@ handle_grids <- function(data, grids, autoexpand_grid, data_crs, ...) {
     )
   } else {
     rlang::check_dots_empty(call = rlang::caller_env())
+    if (length(grids) == 0) {
+      rlang::abort(
+        "`grids` must contain at least one grid.",
+        call = rlang::caller_env()
+      )
+    }
     grid_args <- tibble::tibble()
     grid_arg_idx <- 0
     if (!is.na(data_crs)) {
@@ -621,14 +639,14 @@ match_data <- function(
     matched_data,
     .truth = rlang::exec(
       .env[["aggregation_function"]],
-      .data[[names(truth_var)]]
+      .data[[truth_var]]
     ),
-    .truth_count = sum(!is.na(.data[[names(truth_var)]])),
+    .truth_count = sum(!is.na(.data[[truth_var]])),
     .estimate = rlang::exec(
       .env[["aggregation_function"]],
-      .data[[names(estimate_var)]]
+      .data[[estimate_var]]
     ),
-    .estimate_count = sum(!is.na(.data[[names(estimate_var)]])),
+    .estimate_count = sum(!is.na(.data[[estimate_var]])),
     .groups = "drop"
   )
 
