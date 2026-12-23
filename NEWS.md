@@ -1,3 +1,7 @@
+# waywiser (development version)
+
+* `ww_multi_scale()` now raises clearer errors when required arguments (`truth`, `estimate`, or grid specifications) are missing (#46).
+
 # waywiser 0.6.3
 
 * Avoid downloading data over the internet on CRAN.

@@ -523,11 +523,14 @@ test_that("raster method errors as expected", {
   r1 <- matrix(nrow = 10, ncol = 10)
 
   expect_snapshot(
-    ww_multi_scale(truth = 1),
+    ww_multi_scale(truth = 1, estimate = terra::rast(r1)),
     error = TRUE
   )
   expect_snapshot(
-    ww_multi_scale(truth = c(terra::rast(r1), terra::rast(r1))),
+    ww_multi_scale(
+      truth = c(terra::rast(r1), terra::rast(r1)),
+      estimate = terra::rast(r1)
+    ),
     error = TRUE
   )
 
@@ -959,5 +962,47 @@ test_that("ww_multi_scale with rasters fails if metrics are mixed", {
       grids = list(sf::st_make_grid(l1))
     )$.estimate,
     class = "waywiser_mixed_metrics"
+  )
+})
+
+test_that("ww_multi_scale errors helpfully when arguments are missing (#46)", {
+  expect_error(
+    ww_multi_scale(ny_trees, n = 2),
+    "`truth` is absent"
+  )
+
+  expect_error(
+    ww_multi_scale(ny_trees, agb, n = 2),
+    "`estimate` is absent"
+  )
+
+  expect_error(
+    ww_multi_scale(ny_trees, estimate = agb, n = 2),
+    "`truth` is absent"
+  )
+
+  expect_error(
+    ww_multi_scale(n = 2),
+    "`truth` is absent"
+  )
+
+  expect_error(
+    ww_multi_scale(ny_trees, agb, n_trees),
+    "No grid specifications were provided"
+  )
+
+  expect_error(
+    ww_multi_scale(ny_trees, agb, n_trees, grids = list()),
+    "`grids` must contain at least one grid"
+  )
+
+  expect_error(
+    ww_multi_scale(ny_trees, NULL, agb, n = 2),
+    "Must select at least one item"
+  )
+
+  expect_error(
+    ww_multi_scale(ny_trees, c(agb, n_trees), agb, n = 2),
+    "`truth` must select exactly 1 column"
   )
 })
